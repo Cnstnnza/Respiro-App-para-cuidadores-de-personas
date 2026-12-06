@@ -10,10 +10,39 @@ import {
   ActivityIndicator,
   Alert,
   RefreshControl,
+  Linking,
+  ScrollView,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
+
+const ENLACES_INSTITUCIONALES = [
+  {
+    id: 'muni-puq',
+    titulo: 'Municipalidad de Punta Arenas',
+    url: 'https://www.puntaarenas.cl',
+    icono: 'business-outline' as const,
+  },
+  {
+    id: 'senama',
+    titulo: 'SENAMA',
+    url: 'https://www.senama.gob.cl',
+    icono: 'heart-circle-outline' as const,
+  },
+  {
+    id: 'senadis',
+    titulo: 'SENADIS',
+    url: 'https://www.senadis.gob.cl',
+    icono: 'accessibility-outline' as const,
+  },
+  {
+    id: 'chileatiende',
+    titulo: 'ChileAtiende',
+    url: 'https://www.chileatiende.gob.cl',
+    icono: 'document-text-outline' as const,
+  },
+];
 
 export default function MuroComunidadScreen() {
   const router = useRouter();
@@ -106,6 +135,19 @@ export default function MuroComunidadScreen() {
     if (currentUser) await contarNoLeidas(currentUser.id);
     await cargarMuro();
     setRefreshing(false);
+  };
+
+  const abrirEnlaceExterno = async (url: string) => {
+    try {
+      const soportado = await Linking.canOpenURL(url);
+      if (soportado) {
+        await Linking.openURL(url);
+      } else {
+        Alert.alert('Enlace no disponible', 'No se pudo abrir esta página en el dispositivo.');
+      }
+    } catch {
+      Alert.alert('Error', 'No se pudo abrir el sitio web.');
+    }
   };
 
   const publicarEnMuro = async () => {
@@ -267,30 +309,55 @@ export default function MuroComunidadScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#2C221E" />
           }
           ListHeaderComponent={
-            <View style={styles.cajaNuevaPublicacion}>
-              <Text style={styles.cajaTitulo}>¿Qué quieres compartir hoy?</Text>
-              <TextInput
-                style={styles.inputPost}
-                placeholder="Escribe un desahogo, duda o consejo para otros cuidadores..."
-                placeholderTextColor="#555555"
-                multiline
-                value={nuevoPost}
-                onChangeText={setNuevoPost}
-              />
-              <TouchableOpacity
-                style={styles.btnPublicar}
-                onPress={publicarEnMuro}
-                disabled={publicando}
-              >
-                {publicando ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Ionicons name="send" size={18} color="#FFFFFF" />
-                    <Text style={styles.btnPublicarTexto}>Publicar en el Muro</Text>
-                  </>
-                )}
-              </TouchableOpacity>
+            <View>
+              {/* Accesos directos a sitios institucionales */}
+              <View style={styles.enlacesContainer}>
+                <Text style={styles.enlacesTitulo}>Accesos directos de apoyo</Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.enlacesScroll}
+                >
+                  {ENLACES_INSTITUCIONALES.map((item) => (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={styles.enlaceChip}
+                      onPress={() => abrirEnlaceExterno(item.url)}
+                    >
+                      <Ionicons name={item.icono} size={18} color="#2C221E" />
+                      <Text style={styles.enlaceChipTexto}>{item.titulo}</Text>
+                      <Ionicons name="open-outline" size={14} color="#6E5D4F" />
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              </View>
+
+              {/* Caja para nueva publicación */}
+              <View style={styles.cajaNuevaPublicacion}>
+                <Text style={styles.cajaTitulo}>¿Qué quieres compartir hoy?</Text>
+                <TextInput
+                  style={styles.inputPost}
+                  placeholder="Escribe un desahogo, duda o consejo para otros cuidadores..."
+                  placeholderTextColor="#555555"
+                  multiline
+                  value={nuevoPost}
+                  onChangeText={setNuevoPost}
+                />
+                <TouchableOpacity
+                  style={styles.btnPublicar}
+                  onPress={publicarEnMuro}
+                  disabled={publicando}
+                >
+                  {publicando ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <>
+                      <Ionicons name="send" size={18} color="#FFFFFF" />
+                      <Text style={styles.btnPublicarTexto}>Publicar en el Muro</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
           }
           ListEmptyComponent={
@@ -452,7 +519,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 12,
   },
   tituloHeader: { fontSize: 26, fontWeight: '900', color: '#141414' },
   subHeader: { fontSize: 15, fontWeight: '600', color: '#333333' },
@@ -486,6 +553,36 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 12,
     fontWeight: '900',
+  },
+
+  enlacesContainer: {
+    marginBottom: 14,
+  },
+  enlacesTitulo: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#2C221E',
+    marginBottom: 8,
+  },
+  enlacesScroll: {
+    gap: 8,
+    paddingRight: 8,
+  },
+  enlaceChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#2C221E',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 13,
+    gap: 6,
+  },
+  enlaceChipTexto: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#141414',
   },
 
   cajaNuevaPublicacion: {

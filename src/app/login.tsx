@@ -147,7 +147,7 @@ export default function LoginScreen() {
           <Text style={styles.label}>Nombre completo</Text>
           <TextInput
             style={styles.input}
-            placeholder="Ej: Constanza Araya"
+            placeholder="Ej: María González"
             placeholderTextColor="#555555"
             value={nombre}
             onChangeText={setNombre}
